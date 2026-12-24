@@ -1,0 +1,1174 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DBD Ranked Tracker</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --ink: #f4f1ed;
+        --muted: #aca8b3;
+        --line: #343239;
+        --red: #fc6268;
+        --green: #73e4bc;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        font:
+          14px/1.5 'Segoe UI',
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+        background:
+          radial-gradient(ellipse at 92% -20%, #3b1b22, transparent 58%) fixed,
+          #101014;
+      }
+      main {
+        width: min(100%, 1080px);
+        margin: auto;
+        padding: 26px 30px;
+      }
+      header,
+      .row,
+      nav,
+      .between,
+      .sample,
+      .controls {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .between,
+      header {
+        justify-content: space-between;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: 21px;
+        letter-spacing: -0.7px;
+      }
+      h2 {
+        font-size: 16px;
+        letter-spacing: -0.3px;
+        margin-bottom: 12px;
+      }
+      h3,
+      .eyebrow,
+      small,
+      th {
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 1.55px;
+        font-weight: 650;
+        color: var(--muted);
+      }
+      .eyebrow {
+        color: var(--red);
+      }
+      #connection {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      #connection:before {
+        display: inline-block;
+        content: '';
+        margin-right: 7px;
+        width: 7px;
+        height: 7px;
+        background: var(--green);
+        border-radius: 50%;
+      }
+      #connection.off:before {
+        background: var(--red);
+      }
+      nav {
+        gap: 24px;
+        margin: 17px 0 22px;
+        border-bottom: 1px solid var(--line);
+      }
+      nav button {
+        background: none;
+        border: none;
+        border-bottom: 2px solid transparent;
+        padding: 8px 0 12px;
+        color: var(--muted);
+        border-radius: 0;
+        font-size: 14px;
+      }
+      nav button.active {
+        border-color: var(--red);
+        color: white;
+      }
+      button,
+      input,
+      select {
+        background: #24242b;
+        color: inherit;
+        border: 1px solid #3c3a43;
+        border-radius: 6px;
+        padding: 8px 12px;
+        font: inherit;
+        min-width: 0;
+      }
+      button {
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 13px;
+      }
+      button:hover:not(:disabled) {
+        border-color: #b4aab1;
+      }
+      button:disabled {
+        opacity: 0.42;
+        cursor: default;
+      }
+      .primary {
+        background: #c53040;
+        border-color: #e54653;
+        color: white;
+      }
+      select,
+      input[type='text'] {
+        flex: 1;
+      }
+      input[type='number'] {
+        width: 89px;
+      }
+      input[type='checkbox'],
+      input[type='range'] {
+        accent-color: #e34b58;
+        vertical-align: middle;
+      }
+      input[type='range'] {
+        flex: 1;
+        padding: 0;
+      }
+      label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      label + label,
+      .space {
+        margin-top: 12px;
+      }
+      .row label {
+        margin: 0;
+      }
+      section {
+        padding: 20px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: linear-gradient(115deg, #1d1c22, #19191e);
+      }
+      .grid,
+      .stack {
+        display: grid;
+        gap: 16px;
+        align-items: start;
+      }
+      .grid {
+        grid-template-columns: minmax(0, 1.2fr) minmax(410px, 1fr);
+      }
+      .stack {
+        min-width: 0;
+      }
+      .dim,
+      summary {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      summary {
+        cursor: pointer;
+      }
+      summary:hover {
+        color: white;
+      }
+      details .row {
+        margin-top: 10px;
+      }
+      .rank {
+        font-size: 28px;
+        font-weight: 700;
+        letter-spacing: -0.8px;
+      }
+      .gain {
+        color: var(--green);
+      }
+      .loss {
+        color: #ff8588;
+      }
+      #killButtons {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 7px;
+        margin: 15px 0;
+      }
+      .kill {
+        background: #222228;
+        font-size: 22px;
+        padding: 9px 0;
+      }
+      .kill.on {
+        background: #50212c;
+        border-color: var(--red);
+      }
+      .kill small {
+        display: block;
+        font-size: 11px;
+        letter-spacing: 0.2px;
+      }
+      #phase {
+        background: #33242a;
+        color: #ff959a;
+        font-size: 12px;
+        padding: 3px 9px;
+        border-radius: 5px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      td,
+      th {
+        padding: 10px 0;
+        border-top: 1px solid var(--line);
+        text-align: left;
+      }
+      td:last-child,
+      th:last-child {
+        text-align: right;
+      }
+      #error:not(:empty) {
+        position: fixed;
+        bottom: 15px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 10;
+        background: #611c27;
+        border: 1px solid #e24c5a;
+        padding: 12px 20px;
+        box-shadow: 0 6px 20px #0006;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      code,
+      kbd {
+        font:
+          12px Consolas,
+          monospace;
+        background: #2c2a32;
+        border-radius: 4px;
+        padding: 3px 6px;
+      }
+      #detShotWrap {
+        margin-top: 14px;
+        max-height: 490px;
+        overflow: auto;
+        background: #0d0e12;
+      }
+      #detShot {
+        display: block;
+        cursor: crosshair;
+        image-rendering: pixelated;
+      }
+      .sample {
+        background: #2c2a2e;
+        padding: 5px;
+        border-radius: 5px;
+      }
+      .sample img {
+        height: 36px;
+        max-width: 100px;
+        object-fit: contain;
+      }
+      .sample button {
+        padding: 3px 7px;
+      }
+      .preview {
+        display: grid;
+        place-items: center;
+        min-height: 238px;
+        background:
+          repeating-linear-gradient(120deg, #ffffff03 0 1px, transparent 1px 9px),
+          radial-gradient(ellipse at center, #48434c, #111216);
+        border-radius: 8px;
+        overflow: hidden;
+      }
+      iframe {
+        width: 368px;
+        height: 235px;
+        border: 0;
+        pointer-events: none;
+      }
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+      }
+      .metrics section {
+        padding: 14px 18px;
+      }
+      .metrics b {
+        display: block;
+        font-size: 25px;
+        line-height: 1.4;
+        margin: 3px 0 0;
+      }
+      #chart {
+        width: 100%;
+        display: block;
+      }
+      #chart text {
+        fill: var(--muted);
+        font: 12px 'Segoe UI';
+      }
+      #controls {
+        line-height: 2.1;
+      }
+      #profile {
+        max-width: 100%;
+      }
+      #newName {
+        min-width: 100px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 940px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        .metrics {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        main {
+          padding: 20px;
+        }
+        .preview {
+          min-height: 210px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="row">
+          <svg viewBox="0 0 44 48" width="38" height="42" aria-hidden="true">
+            <path fill="#f4535e" d="M22 1 43 14 35 33 22 47 9 33 1 14 12 21 22 34 32 21 22 12 13 18 7 12Z" />
+            <path fill="#ffb5a5" d="M22 16 28 22 22 29 16 22Z" />
+          </svg>
+          <div>
+            <div class="eyebrow">Dead by Daylight</div>
+            <h1>Ranked Tracker</h1>
+          </div>
+        </div>
+        <span id="connection" class="off">Connecting…</span>
+      </header>
+      <nav>
+        <button data-tab="match" class="active">Match</button><button data-tab="stats">Statistics</button
+        ><button data-tab="detection">Detection</button><button data-tab="settings">Settings</button>
+      </nav>
+      <div id="error" role="alert" title="Dismiss"></div>
+      <div class="grid" id="match">
+        <div class="stack">
+          <section>
+            <h2>Playing as</h2>
+            <div class="row"><select id="profile" aria-label="Profile"></select></div>
+            <p class="space">
+              <span class="rank" id="rank"></span> <span id="pp"></span> <span class="dim" id="record"></span>
+            </p>
+            <details>
+              <summary>Edit this profile</summary>
+              <div class="row">
+                <label id="tierWrap"
+                  >Tier
+                  <select id="editTier"></select
+                ></label>
+                <label>Total PP <input id="editPp" type="number" min="0" /></label>
+              </div>
+              <label id="aliasWrap" class="space"
+                >Lobby name
+                <input id="alias" maxlength="60" type="text" placeholder="Optional localized name"
+              /></label>
+              <div class="row">
+                <button id="saveEdit">Save</button
+                ><button id="deleteProfile" class="loss">Delete profile</button>
+              </div>
+            </details>
+          </section>
+          <section id="killerPanel">
+            <div class="between"><strong>Trial kills</strong><span id="phase"></span></div>
+            <div id="killButtons"></div>
+            <p id="recovered" class="space" hidden>
+              Unsubmitted count from the previous version. Resume this count, finish it now, or discard it
+              before starting a fresh trial.
+            </p>
+            <p class="dim" id="liveNote"></p>
+            <div class="row space">
+              <button id="finish" class="primary">Finish match</button><button id="begin">Start match</button
+              ><button id="resume">Resume count</button><button id="discard">Discard</button>
+            </div>
+            <div class="row space">
+              <button id="undo">Undo last match</button><span class="dim">Select a count to lock it.</span>
+            </div>
+          </section>
+          <section id="soloPanel" hidden>
+            <h2>Solo result</h2>
+            <div class="row">
+              <button class="primary" data-outcome="escape">Escape <span id="escRange"></span></button>
+              <button data-outcome="death">Death <span id="deathRange"></span></button>
+              <button data-outcome="solo_death">Solo death <span id="soloRange"></span></button>
+              <button id="undoSolo">Undo last match</button>
+            </div>
+          </section>
+          <section>
+            <h2>Add a killer</h2>
+            <form class="row" id="addForm">
+              <input
+                id="newName"
+                type="text"
+                placeholder="Name as shown in the lobby"
+                maxlength="40"
+                required
+              />
+              <label
+                >Tier
+                <select id="newTier"></select></label
+              ><button>Add</button>
+            </form>
+            <p class="space dim">
+              Choose the DBDRanked tier once. The tracker can then select this profile from the lobby.
+            </p>
+          </section>
+        </div>
+        <div class="stack">
+          <section>
+            <div class="between">
+              <h2>Live overlay</h2>
+              <button id="appearanceLink">Customize</button>
+            </div>
+            <div class="preview space"><iframe src="/overlay" title="Live overlay preview"></iframe></div>
+            <p class="dim space" id="session"></p>
+          </section>
+          <section>
+            <div class="between">
+              <h2>Recent matches</h2>
+              <button id="allHistory">View all</button>
+            </div>
+            <table id="history" class="space"></table>
+          </section>
+        </div>
+      </div>
+      <div class="stack" id="stats" hidden>
+        <div class="between">
+          <select id="statProfile" aria-label="Statistics profile"></select>
+          <select id="period" aria-label="Period">
+            <option value="all">Lifetime</option>
+            <option value="week">Last 7 days</option>
+            <option value="day">Today</option>
+          </select>
+        </div>
+        <div class="metrics" id="metrics"></div>
+        <section>
+          <div class="between">
+            <h2>Rank progression</h2>
+            <span id="chartLabel" class="dim"></span>
+          </div>
+          <svg id="chart" viewBox="0 0 880 192" role="img" aria-label="Total PP after each match"></svg>
+          <div class="between dim"><span id="streaks"></span><span id="leader"></span></div>
+        </section>
+        <section>
+          <h2>Match history</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Local time</th>
+                <th>Outcome</th>
+                <th>Result</th>
+                <th>Source</th>
+                <th>Change</th>
+                <th>Total PP</th>
+              </tr>
+            </thead>
+            <tbody id="fullHistory"></tbody>
+          </table>
+          <div class="between space">
+            <button id="back">Previous</button><span id="page" class="dim"></span
+            ><button id="next">Next</button>
+          </div>
+        </section>
+      </div>
+      <div id="detection" class="stack" hidden>
+        <section id="detector">
+          <h2>Screen recognition</h2>
+          <p id="detUnavailable" class="dim" hidden>Open the desktop app to use detection.</p>
+          <div id="detBody" hidden>
+            <label><input type="checkbox" id="detEnabled" />Watch for survivor deaths</label>
+            <label><input type="checkbox" id="detGame" />Only scan while Dead by Daylight is in focus</label>
+            <label><input type="checkbox" id="detBuiltin" />Use built-in Mori and sacrifice icons</label>
+            <label><input type="checkbox" id="detMatch" />Start and score killer matches automatically</label>
+            <label
+              ><input type="checkbox" id="detProfile" />Switch saved killer profiles from lobby names</label
+            >
+            <p class="space"><b id="detNote"></b> <span class="dim" id="detNumbers"></span></p>
+            <p class="space dim">
+              Windows reads text locally on the primary display. A stable survivor list or kill starts
+              tracking. Two results readings settle the match. Add a localized name under Edit this profile if
+              needed.
+            </p>
+            <div class="row space">
+              <label
+                >Icon strictness
+                <input id="detThreshold" type="number" min="0.5" max=".99" step=".01" /></label
+              ><button id="detForget" hidden>Find survivor list again</button>
+            </div>
+            <div class="row space" id="detSamples"></div>
+            <details class="space" id="detSetup">
+              <summary>Teach a custom icon, HUD, result or killer name</summary>
+              <p class="dim space">
+                Press <kbd>Ctrl+Shift+F9</kbd> in game or use the timer. The full primary display appears here
+                for five minutes. Drag a tight box around a stable, distinctive symbol or label. Only saved
+                crops persist. For lobby names, select the matching profile first.
+              </p>
+              <div class="row">
+                <button id="detSnap">Take picture in 5 s</button>
+                <select id="sampleType" aria-label="Sample type">
+                  <option value="mori">Mori</option>
+                  <option value="sacrificed">Sacrifice</option>
+                  <option value="hud">In-match HUD marker</option>
+                  <option value="end">Results heading</option>
+                  <option value="profile">Active killer's name or portrait</option>
+                </select>
+                <button id="detSave" class="primary" disabled>Save sample</button>
+              </div>
+              <div id="detShotWrap" hidden><canvas id="detShot"></canvas></div>
+            </details>
+          </div>
+        </section>
+      </div>
+      <div id="settings" class="stack" hidden>
+        <section>
+          <h2>Overlay appearance</h2>
+          <label
+            >Size <input id="scale" type="range" min="65" max="160" step="5" /><output
+              id="scaleValue"
+            ></output
+          ></label>
+          <label
+            >Opacity <input id="opacity" type="range" min="25" max="100" step="1" /><output
+              id="opacityValue"
+            ></output
+          ></label>
+          <div class="row space">
+            <button id="apply" class="primary">Apply</button><button id="move">Move overlay</button
+            ><button id="resetPosition">Top right</button><button id="hide">Show / hide</button>
+          </div>
+          <p class="space dim">
+            OBS browser source <code id="overlayUrl"></code> <span id="dimensions"></span>
+          </p>
+        </section>
+        <section id="desktop" hidden>
+          <h2>Windows</h2>
+          <label><input type="checkbox" id="startup" />Start in the tray when I sign in</label>
+          <p class="space dim">
+            Minimize to the system tray. Double-click the tray icon to return. Closing the window quits the
+            app.
+          </p>
+          <div class="row space">
+            <button id="tray">Minimize to tray</button><button id="backup">Back up now</button
+            ><button id="folder">Open backups</button>
+          </div>
+          <p class="space dim" id="backupNote">The latest 50 progress snapshots are kept locally.</p>
+        </section>
+        <section id="controls">
+          <h2>Global shortcuts</h2>
+          <p>
+            <kbd>Ctrl+Shift+↑ / ↓</kbd> Correct and lock kills &nbsp; <kbd>Ctrl+Shift+Enter</kbd> Finish match
+            &nbsp; <kbd>Ctrl+Shift+Backspace</kbd> Undo
+          </p>
+          <p>
+            <kbd>Ctrl+Shift+H</kbd> Show / hide &nbsp; <kbd>Ctrl+Shift+F8</kbd> Move / lock &nbsp;
+            <kbd>Ctrl+Shift+F9</kbd> Capture a sample
+          </p>
+          <p class="dim" id="failed"></p>
+        </section>
+      </div>
+    </main>
+
+    <script>
+      const $ = (id) => document.getElementById(id);
+      let state;
+
+      async function post(path, body = {}) {
+        $('error').textContent = '';
+        const res = await fetch(path, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json();
+        if (!res.ok) $('error').textContent = data.error;
+        return res.ok;
+      }
+
+      function option(value, text) {
+        const o = document.createElement('option');
+        o.value = value;
+        o.textContent = text;
+        return o;
+      }
+
+      function render(s) {
+        const ppChanged = state?.active.pp !== s.active.pp;
+        const firstRender = !state || state.active.id !== s.active.id;
+        const profilesChanged = firstRender || state.profiles.length !== s.profiles.length;
+        state = s;
+        const a = s.active;
+        if (profilesChanged) {
+          $('statProfile').replaceChildren(...s.profiles.map((p) => option(p.id, p.name)));
+          $('statProfile').value = a.id;
+        }
+        if (!$('stats').hidden) loadStats();
+        $('phase').textContent = s.trial.review
+          ? 'Review manually'
+          : s.trial.override
+            ? 'Count locked'
+            : { waiting: 'Ready', live: 'In trial', finished: 'Closed' }[s.trial.phase];
+        $('recovered').hidden = !s.trial.recovered;
+        $('resume').hidden = !s.trial.override || (s.trial.review && !s.trial.recovered);
+        $('discard').hidden = s.trial.phase !== 'live';
+        $('begin').hidden = s.trial.phase === 'live';
+        $('finish').disabled = s.trial.phase === 'finished';
+        $('undo').disabled = $('undoSolo').disabled = !a.history.length;
+        $('session').textContent =
+          'This session  ·  ' +
+          s.session.wins +
+          'W / ' +
+          s.session.losses +
+          'L  ·  ' +
+          signed(s.session.net) +
+          ' PP';
+        $('dimensions').textContent =
+          Math.ceil(368 * s.overlay.scale) + ' × ' + Math.ceil(235 * s.overlay.scale);
+        if (firstRender || $('settings').hidden) {
+          for (const key of ['scale', 'opacity']) $(key).value = Math.round(s.overlay[key] * 100);
+          labelAppearance();
+        }
+        $('profile').replaceChildren(
+          ...s.profiles.map((p) =>
+            option(
+              p.id,
+              p.mode === 'killer'
+                ? `${p.name} (Tier ${p.tier}) — ${p.rank.name}`
+                : `${p.name} — ${p.rank.name}`,
+            ),
+          ),
+        );
+        $('profile').value = a.id;
+        $('rank').textContent = a.rank.name;
+        $('pp').textContent = `${a.rank.divisionPp} PP`;
+        $('record').textContent = `· ${a.wins}W / ${a.losses}L · ${a.pp} total`;
+
+        const killer = a.mode === 'killer';
+        $('killerPanel').hidden = !killer;
+        $('soloPanel').hidden = killer;
+        $('tierWrap').hidden = !killer;
+        $('deleteProfile').hidden = !killer;
+        $('aliasWrap').hidden = !killer;
+        if (firstRender || ppChanged) $('editPp').value = a.pp;
+        if (firstRender) {
+          $('alias').value = a.alias;
+          if (killer) $('editTier').value = a.tier;
+        }
+
+        if (killer) {
+          $('killButtons').replaceChildren(
+            ...s.ranges.map((range, k) => {
+              const b = document.createElement('button');
+              b.className = 'kill' + (k === s.liveKills ? ' on' : '');
+              b.append(String(k));
+              const small = document.createElement('small');
+              small.textContent = range;
+              b.append(small);
+              b.onclick = () => post('/api/kills', { set: k });
+              return b;
+            }),
+          );
+          $('finish').textContent = `Finish match with ${s.liveKills} kill${s.liveKills === 1 ? '' : 's'}`;
+        } else {
+          $('escRange').textContent = s.ranges.escape;
+          $('deathRange').textContent = s.ranges.death;
+          $('soloRange').textContent = s.ranges.soloDeath;
+        }
+
+        $('history').replaceChildren(
+          ...(a.history.length ? a.history.slice(0, 5) : [null]).map((h) => {
+            const tr = document.createElement('tr');
+            if (!h) {
+              tr.innerHTML = '<td class="dim">No matches yet.</td>';
+              return tr;
+            }
+            const what =
+              h.kills !== undefined
+                ? `${h.kills} kill${h.kills === 1 ? '' : 's'}`
+                : { escape: 'Escape', death: 'Death', solo_death: 'Solo death' }[h.outcome];
+            const cells = [
+              new Date(h.ts).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }),
+              what,
+              `${h.delta > 0 ? '+' : h.delta < 0 ? '−' : '±'}${Math.abs(h.delta)} PP`,
+            ];
+            cells.forEach((text, i) => {
+              const td = document.createElement('td');
+              td.textContent = text;
+              if (i === 0) td.className = 'dim';
+              if (i === 2) td.className = h.delta > 0 ? 'gain' : 'loss';
+              tr.append(td);
+            });
+            return tr;
+          }),
+        );
+      }
+
+      for (const id of ['newTier', 'editTier']) for (let t = 1; t <= 9; t++) $(id).append(option(t, t));
+      $('overlayUrl').textContent = `${location.origin}/overlay`;
+
+      const canSwitch = () =>
+        state.trial.phase !== 'live' || confirm('Switch profiles and discard the pending trial?');
+      $('profile').onchange = (e) =>
+        canSwitch() ? post('/api/select', { id: e.target.value }) : (e.target.value = state.active.id);
+      $('finish').onclick = () => post('/api/finish', { trialId: state.trial.id });
+      $('begin').onclick = () => post('/api/begin');
+      $('resume').onclick = () => post('/api/resume');
+      $('discard').onclick = () => {
+        if (confirm('Discard this trial without changing PP?')) post('/api/discard');
+      };
+      $('undo').onclick = $('undoSolo').onclick = () => post('/api/undo');
+      document
+        .querySelectorAll('[data-outcome]')
+        .forEach(
+          (b) =>
+            (b.onclick = () => post('/api/finish', { outcome: b.dataset.outcome, trialId: state.trial.id })),
+        );
+      $('addForm').onsubmit = async (e) => {
+        e.preventDefault();
+        if (!canSwitch()) return;
+        if (await post('/api/profile/add', { name: $('newName').value, tier: $('newTier').value }))
+          $('newName').value = '';
+      };
+      $('saveEdit').onclick = async () => {
+        if (
+          await post('/api/profile/update', {
+            id: state.active.id,
+            alias: $('alias').value,
+            tier: state.active.mode === 'killer' ? $('editTier').value : undefined,
+            pp: $('editPp').value,
+          })
+        )
+          $('saveEdit').closest('details').open = false;
+      };
+      $('deleteProfile').onclick = () => {
+        if (confirm(`Delete ${state.active.name} and its match history? This cannot be undone.`))
+          post('/api/profile/delete', { id: state.active.id });
+      };
+
+      const events = new EventSource('/api/events');
+      events.onmessage = (e) => render(JSON.parse(e.data));
+      events.onopen = () => {
+        $('connection').className = '';
+        $('connection').textContent = 'Connected';
+      };
+      events.onerror = () => {
+        $('connection').className = 'off';
+        $('connection').textContent = 'Reconnecting…';
+      };
+      $('error').onclick = () => {
+        $('error').textContent = '';
+      };
+
+      // --- Automatic kill detection ---------------------------------------------
+      let ZOOM = 1;
+      const shot = $('detShot');
+      const shotImg = new Image();
+      let box = null; // in screen pixels
+      let dragFrom = null;
+      let shownSamples = null;
+      let shownSnapshot = 0;
+
+      function drawShot() {
+        const ctx = shot.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(shotImg, 0, 0, shot.width, shot.height);
+        if (box) {
+          ctx.strokeStyle = '#facc15';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(box.x * ZOOM, box.y * ZOOM, box.w * ZOOM, box.h * ZOOM);
+        }
+        $('detSave').disabled = !box || box.w < 12 || box.h < 12;
+      }
+
+      shotImg.onload = () => {
+        ZOOM = Math.min(1, Math.max(0.35, ($('detBody').clientWidth || 900) / shotImg.naturalWidth));
+        shot.width = shotImg.naturalWidth * ZOOM;
+        shot.height = shotImg.naturalHeight * ZOOM;
+        box = null;
+        drawShot();
+        $('detShotWrap').hidden = false;
+        $('detShotWrap').scrollTop = shot.height * 0.45; // the survivor list sits in the lower-left
+      };
+
+      function shotPoint(e) {
+        const r = shot.getBoundingClientRect();
+        return { x: Math.round((e.clientX - r.left) / ZOOM), y: Math.round((e.clientY - r.top) / ZOOM) };
+      }
+      shot.onmousedown = (e) => {
+        dragFrom = shotPoint(e);
+        box = null;
+        drawShot();
+      };
+      shot.onmousemove = (e) => {
+        if (!dragFrom) return;
+        const p = shotPoint(e);
+        box = {
+          x: Math.min(p.x, dragFrom.x),
+          y: Math.min(p.y, dragFrom.y),
+          w: Math.abs(p.x - dragFrom.x),
+          h: Math.abs(p.y - dragFrom.y),
+        };
+        drawShot();
+      };
+      window.addEventListener('mouseup', () => {
+        dragFrom = null;
+      });
+
+      function renderDetector(d) {
+        $('detMatch').checked = d.autoMatch;
+        $('detGame').checked = d.gameOnly;
+        $('detProfile').checked = d.autoProfile;
+        $('liveNote').textContent = d.note;
+        $('detEnabled').checked = d.enabled;
+        if (document.activeElement !== $('detThreshold')) $('detThreshold').value = d.threshold;
+        $('detNote').textContent = d.note;
+        $('detBuiltin').checked = d.builtin;
+        $('detForget').hidden = !(d.builtin && d.locked);
+        $('detNumbers').textContent =
+          (d.samples.length || d.builtin) && d.enabled
+            ? `· sees ${d.seen} dead · best match ${d.best.toFixed(2)} (needs ${d.threshold})`
+            : '';
+
+        const key = d.samples.map((s) => s.id).join();
+        if (key !== shownSamples) {
+          shownSamples = key;
+          $('detSamples').replaceChildren(
+            ...d.samples.map((s) => {
+              const el = document.createElement('span');
+              el.className = 'sample';
+              const img = document.createElement('img');
+              img.src = s.png;
+              img.alt = 'Saved icon sample';
+              const del = document.createElement('button');
+              del.textContent = 'Remove';
+              del.onclick = () => detPost('/api/detector/sample/delete', { id: s.id });
+              el.append(
+                img,
+                document.createTextNode(
+                  s.type === 'profile'
+                    ? state?.profiles.find((p) => p.id === s.profileId)?.name || 'Missing profile'
+                    : s.type === 'dead'
+                      ? s.kind || 'Dead'
+                      : s.type,
+                ),
+                del,
+              );
+              return el;
+            }),
+          );
+          if (!d.samples.length && !d.builtin) $('detSetup').open = true;
+        }
+        // A new picture (button or in-game hotkey) replaces the one shown.
+        if (d.snapshot && d.snapshot.at !== shownSnapshot) {
+          $('detSetup').open = true;
+          shownSnapshot = d.snapshot.at;
+          shotImg.src = `/api/detector/snapshot.png?t=${d.snapshot.at}`;
+        }
+        if (!d.snapshot && shownSnapshot) {
+          shownSnapshot = 0;
+          shot.width = 0;
+          shotImg.removeAttribute('src');
+          box = null;
+          $('detShotWrap').hidden = $('detSave').disabled = true;
+        }
+      }
+
+      async function detPost(path, body) {
+        $('error').textContent = '';
+        const res = await fetch(path, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body || {}),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          $('error').textContent = data.error;
+          return false;
+        }
+        renderDetector(data);
+        return true;
+      }
+
+      async function pollDetector() {
+        try {
+          const res = await fetch('/api/detector/status');
+          $('detUnavailable').hidden = res.ok;
+          $('detBody').hidden = !res.ok;
+          if (res.ok) renderDetector(await res.json());
+        } catch {}
+      }
+
+      $('detEnabled').onchange = (e) => detPost('/api/detector/config', { enabled: e.target.checked });
+      for (const [id, key] of [
+        ['detGame', 'gameOnly'],
+        ['detMatch', 'autoMatch'],
+        ['detProfile', 'autoProfile'],
+      ]) {
+        $(id).onchange = (e) => detPost('/api/detector/config', { [key]: e.target.checked });
+      }
+      $('detBuiltin').onchange = (e) => detPost('/api/detector/config', { builtin: e.target.checked });
+      $('detForget').onclick = () => detPost('/api/detector/config', { forgetPosition: true });
+      $('detThreshold').onchange = (e) => detPost('/api/detector/config', { threshold: e.target.value });
+      $('detSnap').onclick = async () => {
+        $('detSnap').disabled = true;
+        $('detSnap').textContent = 'Taking picture in 5 s…';
+        await detPost('/api/detector/snapshot', { delayMs: 5000 });
+        $('detSnap').disabled = false;
+        $('detSnap').textContent = 'Take picture in 5 s';
+      };
+      $('detSave').onclick = async () => {
+        const kind = $('sampleType').value;
+        if (
+          await detPost('/api/detector/sample', {
+            ...box,
+            kind,
+            type: ['mori', 'sacrificed'].includes(kind) ? 'dead' : kind,
+          })
+        ) {
+          box = null;
+          drawShot();
+        }
+      };
+      pollDetector();
+
+      setInterval(pollDetector, 1000);
+      function signed(value) {
+        return (value > 0 ? '+' : '') + value;
+      }
+      function tab(key) {
+        for (const b of document.querySelectorAll('nav button')) {
+          const selected = b.dataset.tab === key;
+          b.classList.toggle('active', selected);
+          $(b.dataset.tab).hidden = !selected;
+        }
+        if (key === 'stats') loadStats();
+        if (key === 'settings') loadDesktop();
+      }
+      document.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => tab(b.dataset.tab)));
+      $('allHistory').onclick = () => {
+        $('statProfile').value = state.active.id;
+        $('period').value = 'all';
+        tab('stats');
+      };
+      $('appearanceLink').onclick = () => tab('settings');
+      function labelAppearance() {
+        for (const key of ['scale', 'opacity']) $(key + 'Value').textContent = $(key).value + '%';
+      }
+      $('scale').oninput = $('opacity').oninput = labelAppearance;
+      $('apply').onclick = async () => {
+        if (
+          await post('/api/appearance', {
+            scale: +$('scale').value / 100,
+            opacity: +$('opacity').value / 100,
+          })
+        ) {
+          $('apply').textContent = 'Applied';
+          setTimeout(() => ($('apply').textContent = 'Apply'), 1400);
+        }
+      };
+      async function loadDesktop() {
+        const r = await fetch('/api/desktop');
+        for (const id of ['move', 'resetPosition', 'hide', 'desktop']) $(id).hidden = !r.ok;
+        if (!r.ok) return;
+        const d = await r.json();
+        $('startup').checked = d.startup;
+        $('failed').textContent = d.failed.length ? 'Unavailable shortcuts · ' + d.failed.join(' / ') : '';
+        $('move').textContent = d.moving ? 'Lock overlay' : 'Move overlay';
+      }
+      for (const name of ['startup', 'move', 'resetPosition', 'hide', 'backup', 'tray', 'folder']) {
+        $(name)[name === 'startup' ? 'onchange' : 'onclick'] = async () => {
+          if ((await post('/api/desktop', { name, enabled: $('startup').checked })) && name === 'backup')
+            $('backupNote').textContent = 'Progress backed up at ' + new Date().toLocaleTimeString();
+          loadDesktop();
+        };
+      }
+
+      let page = 0,
+        rows = [],
+        request = 0;
+      function historyPage() {
+        const limit = 15,
+          count = Math.max(1, Math.ceil(rows.length / limit));
+        $('page').textContent =
+          rows.length +
+          (rows.length === 1 ? ' match' : ' matches') +
+          '  ·  Page ' +
+          (page + 1) +
+          ' of ' +
+          count;
+        $('back').disabled = page === 0;
+        $('next').disabled = page >= count - 1;
+        $('fullHistory').replaceChildren(
+          ...rows.slice(page * limit, (page + 1) * limit).map((m) => {
+            const row = document.createElement('tr');
+            const result = m.kills == null ? m.outcome.replaceAll('_', ' ') : m.kills + 'K';
+            const values = [
+              new Date(m.ts).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }),
+              result,
+              m.win ? 'Win' : 'Loss',
+              m.automatic === undefined && m.kills != null
+                ? 'Legacy'
+                : m.corrected
+                  ? 'Corrected'
+                  : m.automatic
+                    ? 'Auto'
+                    : 'Manual',
+              signed(m.delta),
+              m.ppAfter,
+            ];
+            for (const [i, t] of values.entries()) {
+              const cell = row.insertCell();
+              cell.textContent = t;
+              if (i === 2 || i === 4) cell.className = m.win ? 'gain' : 'loss';
+            }
+            return row;
+          }),
+        );
+      }
+      $('next').onclick = () => {
+        page++;
+        historyPage();
+      };
+      $('back').onclick = () => {
+        page--;
+        historyPage();
+      };
+      $('statProfile').onchange = $('period').onchange = loadStats;
+      async function loadStats() {
+        const token = ++request;
+        const d = await (
+          await fetch(
+            '/api/stats?' + new URLSearchParams({ id: $('statProfile').value, range: $('period').value }),
+          )
+        ).json();
+        if (token !== request) return;
+        page = 0;
+        rows = [...d.rows].reverse();
+        historyPage();
+        const pct = (x) => (x == null ? '—' : Math.round(x * 100) + '%');
+        const tiles = [
+          ['Win rate', pct(d.games ? d.wins / d.games : null), d.wins + 'W / ' + d.losses + 'L'],
+          ['Net PP', signed(d.net), d.games + (d.games === 1 ? ' match' : ' matches')],
+          ...(d.mode === 'killer'
+            ? [
+                ['Average kills', d.avg?.toFixed(2) ?? '—', 'Per trial'],
+                ['4K rate', pct(d.four), 'All four killed'],
+              ]
+            : [
+                ['Escapes', d.wins, 'Survived'],
+                ['Deaths', d.losses, 'Including solo deaths'],
+              ]),
+        ];
+        $('metrics').replaceChildren(
+          ...tiles.map(([label, value, note]) => {
+            const section = document.createElement('section');
+            for (const [tag, t] of [
+              ['h3', label],
+              ['b', value],
+              ['span', note],
+            ]) {
+              const el = document.createElement(tag);
+              el.textContent = t;
+              if (tag === 'span') el.className = 'dim';
+              section.append(el);
+            }
+            return section;
+          }),
+        );
+        $('streaks').textContent =
+          'Current streak ' +
+          (d.run ? Math.abs(d.run) + (d.run > 0 ? 'W' : 'L') : '—') +
+          '   ·   Longest streaks ' +
+          d.bestWin +
+          'W / ' +
+          d.bestLoss +
+          'L';
+        $('leader').textContent = d.leader
+          ? 'Best killer by win rate · ' +
+            d.leader.name +
+            '  ' +
+            pct(d.leader.wins / d.leader.games) +
+            ' (' +
+            d.leader.games +
+            (d.leader.games === 1 ? ' game)' : ' games)')
+          : '';
+        $('chartLabel').textContent = d.games
+          ? d.rows[0].ppBefore + ' → ' + rows[0].ppAfter + ' total PP'
+          : 'No matches in this period';
+        drawChart(d.rows);
+      }
+      function drawChart(data) {
+        const chart = $('chart');
+        chart.replaceChildren();
+        chart.style.display = data.length ? 'block' : 'none';
+        if (!data.length) return;
+        const values = [data[0].ppBefore, ...data.map((m) => m.ppAfter)];
+        const low = Math.floor(values.reduce((a, b) => Math.min(a, b)) / 20) * 20;
+        const high = Math.max(low + 20, Math.ceil(values.reduce((a, b) => Math.max(a, b)) / 20) * 20);
+        const x = (i) => 64 + (792 * i) / (values.length - 1);
+        const y = (v) => 154 - (130 * (v - low)) / (high - low);
+        function svg(tag, attrs, t) {
+          const el = document.createElementNS(chart.namespaceURI, tag);
+          for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+          if (t != null) el.textContent = t;
+          chart.append(el);
+          return el;
+        }
+        for (let i = 0; i <= 4; i++) {
+          const v = low + ((high - low) * i) / 4;
+          svg('path', { d: 'M64 ' + y(v) + 'H856', stroke: '#38353d' });
+          svg('text', { x: 5, y: y(v) + 4 }, v);
+        }
+        const points = values.map((v, i) => x(i) + ',' + y(v)).join(' ');
+        svg('polygon', { points: '64,154 ' + points + ' 856,154', fill: '#f1556115' });
+        svg('polyline', { points, stroke: '#ff7179', 'stroke-width': 3, fill: 'none' });
+        values.forEach((v, i) => {
+          if (i === 0 || i === data.length || i % Math.ceil(data.length / 12) === 0) {
+            svg('circle', { cx: x(i), cy: y(v), r: 4, fill: '#fff2dd' });
+            if (i === 0 || i === data.length || ((data.length - i) * 792) / data.length > 60)
+              svg('text', { x: x(i), y: 180, 'text-anchor': 'middle' }, i ? '#' + i : 'Start');
+          }
+        });
+      }
+    </script>
+  </body>
+</html>

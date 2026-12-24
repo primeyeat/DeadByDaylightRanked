@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>DBD Ranked Overlay</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        color-scheme: dark;
+        background: transparent;
+        --rank: #c3b4a0;
+        --accent: #fa4854;
+        --green: #6fe4ba;
+      }
+      body {
+        margin: 0;
+        color: #f6f1e9;
+        font:
+          13px 'Segoe UI',
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+        overflow: hidden;
+        user-select: none;
+        transform-origin: top left;
+        width: 368px;
+        padding: 4px;
+      }
+      body.move {
+        -webkit-app-region: drag;
+        cursor: move;
+      }
+      .move article {
+        outline: 2px dashed #ffce68;
+      }
+      article,
+      aside {
+        background: linear-gradient(112deg, #211f24, #0e0e12 72%);
+        border: 1px solid #474349;
+        border-left: 3px solid var(--rank);
+        border-radius: 8px;
+        position: relative;
+        overflow: hidden;
+      }
+      article {
+        padding: 13px 15px 11px;
+      }
+      article:before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          ellipse at 8% 20%,
+          color-mix(in srgb, var(--rank) 13%, transparent),
+          transparent 60%
+        );
+        pointer-events: none;
+      }
+      header,
+      footer,
+      .line,
+      .row,
+      aside {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      header,
+      footer,
+      .line {
+        justify-content: space-between;
+      }
+      header,
+      .label,
+      aside strong {
+        font: bold 10px 'Segoe UI';
+        letter-spacing: 1.55px;
+        text-transform: uppercase;
+      }
+      #who {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #phase {
+        white-space: nowrap;
+        color: #c6bec3;
+      }
+      #phase:before {
+        display: inline-block;
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 6px;
+        background: currentColor;
+        margin-right: 6px;
+        vertical-align: 1px;
+      }
+      #phase.live {
+        color: #ff646b;
+      }
+      .info {
+        flex: 1;
+      }
+      #rank {
+        font: 700 23px 'Segoe UI';
+        letter-spacing: -0.7px;
+        color: var(--rank);
+      }
+      #pp {
+        font-weight: bold;
+        font-size: 12px;
+      }
+      #emblem {
+        width: 63px;
+        height: 68px;
+        flex-shrink: 0;
+        filter: drop-shadow(0 3px 4px #0008);
+      }
+      .bar {
+        height: 5px;
+        border-radius: 1px;
+        margin: 6px 0;
+        background: #ffffff21;
+      }
+      #fill {
+        height: 100%;
+        width: 0;
+        background: var(--rank);
+        transition: width 0.8s cubic-bezier(0.15, 0.7, 0.25, 1);
+      }
+      footer,
+      .label,
+      .muted {
+        color: #b9b6bd;
+        font-size: 11px;
+      }
+      #session {
+        font-weight: 600;
+        color: white;
+      }
+      .lower {
+        border-top: 1px solid #ffffff20;
+        padding-top: 9px;
+        justify-content: space-between;
+      }
+      #pips {
+        display: flex;
+        gap: 5px;
+      }
+      .pip {
+        width: 29px;
+        height: 30px;
+        background: #ffffff0b;
+        display: grid;
+        place-items: center;
+        border: 1px solid #ffffff15;
+        border-radius: 4px;
+        color: #777;
+      }
+      .pip:empty:after {
+        content: '';
+        border: 1px solid;
+        width: 6px;
+        height: 6px;
+        transform: rotate(45deg);
+      }
+      .pip.on {
+        background: #7d2329;
+        border-color: #ca535b;
+        animation: hit 0.36s ease-out;
+        color: white;
+      }
+      img {
+        max-width: 23px;
+        max-height: 26px;
+      }
+      #preview {
+        font-size: 15px;
+        display: block;
+      }
+      aside {
+        margin-top: 7px;
+        min-height: 62px;
+        padding: 6px 14px;
+        opacity: 0;
+        transform: translateY(-5px);
+        transition:
+          opacity 0.28s,
+          transform 0.28s;
+        border-left-color: currentColor;
+      }
+      aside.show {
+        opacity: 1;
+        transform: none;
+      }
+      #delta {
+        font-size: 26px;
+        letter-spacing: -1px;
+        font-weight: 800;
+      }
+      .gain {
+        color: var(--green);
+      }
+      .loss {
+        color: #ff7479;
+      }
+      #why {
+        display: block;
+        color: #e3dee1;
+        font-size: 12px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .promoted {
+        animation: rise 0.75s ease-out;
+      }
+      .demoted {
+        animation: drop 0.75s ease-out;
+      }
+      @keyframes rise {
+        0% {
+          transform: translateY(12px);
+          filter: brightness(2);
+        }
+        60% {
+          transform: translateY(-4px);
+        }
+      }
+      @keyframes drop {
+        0% {
+          transform: translateY(-9px);
+          filter: sepia(1);
+        }
+        60% {
+          transform: translateY(4px);
+        }
+      }
+      @keyframes hit {
+        0% {
+          transform: scale(0.6);
+        }
+        55% {
+          transform: scale(1.18);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+          animation: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <article>
+      <header><span id="who"></span><span id="phase"></span></header>
+      <div class="row">
+        <svg id="emblem" viewBox="0 0 80 82" aria-hidden="true">
+          <defs>
+            <linearGradient id="metal" x1="0%" y1="0%" x2="95%" y2="100%">
+              <stop stop-color="#fff" />
+              <stop offset=".45" stop-color="var(--rank)" />
+              <stop offset="1" stop-color="#433f46" />
+            </linearGradient>
+            <g id="wing" fill="url(#metal)">
+              <path d="M27 29 1 17 10 35 26 44Z" />
+              <path d="M25 46 8 38 18 54 35 62Z" />
+            </g>
+          </defs>
+          <g id="wings">
+            <use href="#wing" />
+            <use href="#wing" transform="translate(80 0) scale(-1 1)" />
+          </g>
+          <path id="crown" d="M20 20 18 3 31 14 40 0 49 14 62 3 60 20 40 10Z" fill="url(#metal)" />
+          <path d="M40 9 68 29 57 59 40 76 23 59 12 29Z" fill="url(#metal)" />
+          <path d="M13 29 40 9 23 59ZM40 76 57 59 68 29Z" fill="#17131a66" />
+          <path d="M40 17 60 31 52 55 40 66 28 55 20 31Z" fill="#19171e" stroke="var(--rank)" />
+          <path id="gem" fill="url(#metal)" />
+          <text
+            id="division"
+            x="40"
+            y="50"
+            text-anchor="middle"
+            fill="#fff"
+            font-size="17"
+            font-weight="800"
+          ></text>
+        </svg>
+        <div class="info">
+          <div class="line"><span id="rank"></span><span id="pp"></span></div>
+          <div class="bar" id="bar"><div id="fill"></div></div>
+          <footer>
+            <span id="record"></span><span>Session <span id="session"></span></span>
+          </footer>
+        </div>
+      </div>
+      <div class="row lower" id="killerLive">
+        <div class="row">
+          <div id="pips"></div>
+          <b id="kills"></b>
+        </div>
+        <div style="text-align: right">
+          <span class="label" id="projection">Projected PP</span><b id="preview"></b>
+        </div>
+      </div>
+      <div class="row lower" id="soloLive" hidden>
+        <span>Escape <b class="gain" id="escape"></b></span><span>Death <b class="loss" id="death"></b></span>
+      </div>
+    </article>
+    <aside id="result">
+      <span id="delta"></span>
+      <div><strong id="change"></strong><span id="why"></span></div>
+    </aside>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const colors = {
+        iron: '#cabfb6',
+        bronze: '#eda36f',
+        silver: '#d2e0ed',
+        gold: '#ffd571',
+        platinum: '#71ddd7',
+        emerald: '#50e3a8',
+        diamond: '#7db6ff',
+        master: '#cb93fc',
+        grandmaster: '#ff7376',
+        challenger: '#ffde8e',
+      };
+      const signed = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
+      const pipList = Array.from({ length: 4 }, () => {
+        const p = document.createElement('span');
+        $('pips').append(p);
+        return p;
+      });
+      let previous, timer, frame;
+      function show(last) {
+        clearTimeout(timer);
+        cancelAnimationFrame(frame);
+        $('result').className = 'show ' + (last.win ? 'gain' : 'loss');
+        $('change').textContent = last.change
+          ? last.change + ' to ' + last.after.name
+          : last.win
+            ? 'Victory'
+            : 'Defeat';
+        $('why').textContent =
+          (last.kills == null ? last.outcome.replaceAll('_', ' ') : last.kills + ' / 4 kills') +
+          '  ·  ' +
+          last.ppAfter +
+          ' PP total';
+        $('emblem').setAttribute('class', last.change || '');
+        const start = performance.now();
+        function count(t) {
+          const progress = Math.min(1, (t - start) / 550);
+          $('delta').textContent = signed(Math.round(last.delta * (1 - (1 - progress) ** 3))) + ' PP';
+          if (progress < 1) frame = requestAnimationFrame(count);
+        }
+        frame = requestAnimationFrame(count);
+        timer = setTimeout(() => {
+          $('result').className = '';
+          $('emblem').removeAttribute('class');
+        }, 12000);
+      }
+      function render(s) {
+        const a = s.active,
+          r = a.rank,
+          killer = a.mode === 'killer';
+        const n = Object.keys(colors).indexOf(r.id);
+        document.body.style.transform = 'scale(' + (window.self === window.top ? s.overlay.scale : 1) + ')';
+        document.body.style.opacity = s.overlay.opacity;
+        document.documentElement.style.setProperty('--rank', colors[r.id]);
+        $('wings').style.display = n >= 3 ? '' : 'none';
+        $('crown').style.display = n >= 7 ? '' : 'none';
+        $('gem').setAttribute(
+          'd',
+          [
+            'M40 23 46 30 40 34 34 30Z',
+            'M32 25 40 29 48 25 40 35Z',
+            'M40 21 43 27 50 28 44 31 40 36 36 31 30 28 37 27Z',
+          ][n % 3],
+        );
+        $('who').textContent = a.name + (killer ? '   /   Tier ' + a.tier : '');
+        $('phase').textContent = !killer
+          ? 'Solo'
+          : s.trial.review
+            ? 'Review'
+            : s.trial.override
+              ? 'Manual'
+              : s.trial.phase === 'live'
+                ? 'In trial'
+                : s.trial.phase === 'finished'
+                  ? 'Finished'
+                  : 'Ready';
+        $('phase').className = s.trial.phase;
+        $('rank').textContent = r.name;
+        $('rank').style.fontSize = r.name.length > 13 ? '19px' : '23px';
+        $('division').textContent = r.division || '✦';
+        $('record').textContent = a.wins + 'W  /  ' + a.losses + 'L';
+        $('session').textContent = signed(s.session.net) + ' PP';
+        $('pp').textContent = r.division ? r.divisionPp + ' / 100 PP' : r.totalPp + ' PP';
+        $('bar').hidden = !r.division;
+        $('fill').style.width = Math.min(100, r.divisionPp) + '%';
+        $('killerLive').hidden = !killer;
+        $('soloLive').hidden = killer;
+        if (killer) {
+          const finished = s.trial.phase === 'finished' && !s.trial.discarded && s.last?.profileId === a.id;
+          const count = finished ? s.last.kills : s.liveKills;
+          const kinds = finished ? s.last.kinds || [] : s.trial.kinds;
+          pipList.forEach((p, i) => {
+            const kind = kinds[i];
+            p.className = i < count ? 'pip on' : 'pip';
+            p.replaceChildren();
+            if (i >= count) return;
+            if (['mori', 'sacrificed'].includes(kind)) {
+              const img = new Image();
+              img.src = '/' + kind + '.png';
+              img.alt = kind;
+              p.append(img);
+            } else p.textContent = '×';
+          });
+          $('kills').textContent = count + '/4';
+          $('projection').textContent = finished ? 'Last trial PP' : 'Projected PP';
+          const range = finished ? signed(s.last.delta) : s.ranges[s.liveKills];
+          $('preview').textContent = range;
+          $('preview').className = range.startsWith('+') ? 'gain' : 'loss';
+        } else {
+          $('escape').textContent = s.ranges.escape;
+          $('death').textContent = s.ranges.death;
+        }
+        if (!s.last || s.last.profileId !== a.id) $('result').className = '';
+        else if (previous !== s.last.ts && Date.now() - s.last.ts < 12000) show(s.last);
+        previous = s.last?.ts;
+      }
+      new EventSource('/api/events').onmessage = (e) => render(JSON.parse(e.data));
+    </script>
+  </body>
+</html>

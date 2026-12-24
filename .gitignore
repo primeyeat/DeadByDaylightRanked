@@ -1,0 +1,26 @@
+# Dependencies and build output
+/node_modules/
+/dist/
+/native/*.exe
+*.zip
+*.log
+*.tmp
+
+# Local profiles, screen samples and backups
+/data/
+/data.*/
+/backups/
+state.json
+detector.json
+overlay-window.json
+progress-*.json
+
+# Local configuration
+.env
+.env.*
+/.claude/
+/.codex/
+/.vscode/
+/.idea/
+Thumbs.db
+Desktop.ini

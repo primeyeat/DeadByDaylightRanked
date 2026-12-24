@@ -1,0 +1,21 @@
+{
+  "name": "dbd-ranked-tracker",
+  "version": "2.0.0",
+  "productName": "DBD Ranked Tracker",
+  "description": "Local Dead by Daylight ranked tracker and overlay using the dbdranked.net rank tables",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build.js",
+    "test:desktop": "electron scripts/smoke.js",
+    "native": "node scripts/native.js && node scripts/icon.js",
+    "start": "electron .",
+    "server": "node src/server.js",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "electron": "^45.3.2",
+    "prettier": "^3.10.3",
+    "resedit": "^3.1.1"
+  }
+}
